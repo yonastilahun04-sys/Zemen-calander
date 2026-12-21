@@ -1,0 +1,6 @@
+{
+  "name": "Zemen Calendar",
+  "description": "Ethiopian and Gregorian calendar converter with 13-month grid view, Ethiopian time clock, Ge'ez numerals, and holiday reminders.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
