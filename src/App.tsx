@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Bell, Download, Moon, Plus, Sun, X } from 'lucide-react';
+import { Bell, Moon, Plus, Sun, X } from 'lucide-react';
 import { CalendarView } from './components/CalendarView';
 import { ConverterView } from './components/ConverterView';
 import { HolidaysView } from './components/HolidaysView';
@@ -32,11 +32,6 @@ import {
 
 type AppTab = 'converter' | 'calendar' | 'holidays' | 'reminders';
 
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
-}
-
 export default function App() {
   const todayEth = useMemo(() => getTodayEth(), []);
   const todayGreg = useMemo(() => getTodayGreg(), []);
@@ -48,11 +43,6 @@ export default function App() {
   const [history, setHistory] = useState<ConversionHistoryItem[]>(() => loadHistory());
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | 'unsupported'>(() =>
     getNotificationPermission()
-  );
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = useState(() =>
-    window.matchMedia('(display-mode: standalone)').matches ||
-    ('standalone' in window.navigator && (window.navigator as Navigator & { standalone?: boolean }).standalone === true)
   );
   const [dismissedBanner, setDismissedBanner] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -95,24 +85,6 @@ export default function App() {
     saveHistory(history);
   }, [history]);
 
-  useEffect(() => {
-    const handleBeforeInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setInstallPrompt(event as BeforeInstallPromptEvent);
-    };
-    const handleAppInstalled = () => {
-      setIsInstalled(true);
-      setInstallPrompt(null);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    window.addEventListener('appinstalled', handleAppInstalled);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', handleAppInstalled);
-    };
-  }, []);
-
   const resolvedReminders = useMemo(
     () => resolveAllReminders(reminders, todayGreg),
     [reminders, todayGreg]
@@ -145,24 +117,6 @@ export default function App() {
     window.setTimeout(() => {
       setToast((prev) => (prev === msg ? null : prev));
     }, 2600);
-  };
-
-  const handleInstallApp = async () => {
-    if (installPrompt) {
-      await installPrompt.prompt();
-      const choice = await installPrompt.userChoice;
-      if (choice.outcome === 'accepted') {
-        setIsInstalled(true);
-      }
-      setInstallPrompt(null);
-      return;
-    }
-
-    showToast(
-      isAm
-        ? 'አፕል መግቢያ ምናሌ ወይም አሳሹን የላይኛውን መምረጫ በመጠቀም “ይህን መተግበሪያ ጫን” ይምረጡ'
-        : 'Use your browser menu and choose “Install app” or “Add to Home Screen”'
-    );
   };
 
   const handleRequestNotificationPermission = async () => {
@@ -460,17 +414,6 @@ export default function App() {
             >
               {t.geezNumerals}
             </button>
-
-            {!isInstalled && (
-              <button
-                type="button"
-                onClick={handleInstallApp}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#161B22] text-neutral-700 dark:text-neutral-300 hover:text-[#14532D] dark:hover:text-emerald-400 transition-colors whitespace-nowrap cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" />
-                {isAm ? 'አፕ ጫን' : 'Install app'}
-              </button>
-            )}
 
             <button
               type="button"
