@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Full-bleed safe-zone padded maskable background (Android crops outer 15%) -->
+  <rect width="512" height="512" fill="#14532D"/>
+  <g transform="translate(256 256) scale(0.72) translate(-256 -256)">
+    <rect x="96" y="120" width="320" height="292" rx="40" fill="#FFFFFF"/>
+    <rect x="96" y="120" width="320" height="84" rx="40" fill="#B45309"/>
+    <rect x="96" y="164" width="320" height="40" fill="#B45309"/>
+    <rect x="164" y="88" width="28" height="68" rx="14" fill="#FDE68A"/>
+    <rect x="320" y="88" width="28" height="68" rx="14" fill="#FDE68A"/>
+    <text x="256" y="346" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="148" font-weight="800" fill="#14532D" letter-spacing="-6">13</text>
+    <rect x="196" y="370" width="120" height="10" rx="5" fill="#B45309"/>
+  </g>
+</svg>

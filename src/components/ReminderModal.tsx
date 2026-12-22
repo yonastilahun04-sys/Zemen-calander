@@ -146,7 +146,7 @@ export function ReminderModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[1px] sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="reminder-modal-title"
@@ -154,7 +154,9 @@ export function ReminderModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#161B22] p-6 shadow-xl">
+      <div className="w-full sm:max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#161B22] px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 shadow-xl">
+        {/* Android bottom-sheet drag handle */}
+        <div className="sm:hidden w-10 h-1.5 rounded-full bg-neutral-300 dark:bg-neutral-700 mx-auto mb-4" aria-hidden="true" />
         <div className="flex items-center justify-between pb-4 border-b border-neutral-100 dark:border-neutral-800">
           <h2 id="reminder-modal-title" className="font-display text-lg font-semibold text-neutral-900 dark:text-neutral-50">
             {editingReminder ? t.editReminder : t.addReminder}
@@ -163,7 +165,7 @@ export function ReminderModal({
             type="button"
             onClick={onClose}
             aria-label={t.cancel}
-            className="p-1.5 rounded-lg text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

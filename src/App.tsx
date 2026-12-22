@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Bell, Download, Moon, Plus, Sun, X } from 'lucide-react';
+import { ArrowLeftRight, Bell, CalendarDays, CalendarRange, Moon, Plus, Sun, WifiOff, X } from 'lucide-react';
 import { CalendarView } from './components/CalendarView';
 import { ConverterView } from './components/ConverterView';
 import { HolidaysView } from './components/HolidaysView';
+import { InstallAppButton } from './components/InstallAppButton';
 import { ReminderModal } from './components/ReminderModal';
 import { RemindersView } from './components/RemindersView';
+import { useOnlineStatus } from './hooks/usePWAInstall';
 import {
   EthDate,
   GregDate,
@@ -32,27 +34,26 @@ import {
 
 type AppTab = 'converter' | 'calendar' | 'holidays' | 'reminders';
 
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
-}
-
 export default function App() {
   const todayEth = useMemo(() => getTodayEth(), []);
   const todayGreg = useMemo(() => getTodayGreg(), []);
 
-  const [tab, setTab] = useState<AppTab>('converter');
+  const [tab, setTab] = useState<AppTab>(() => {
+    if (typeof window !== 'undefined') {
+      const param = new URLSearchParams(window.location.search).get('tab');
+      if (param === 'converter' || param === 'calendar' || param === 'holidays' || param === 'reminders') {
+        return param;
+      }
+    }
+    return 'converter';
+  });
+  const isOnline = useOnlineStatus();
   const [selectedEth, setSelectedEth] = useState<EthDate>(todayEth);
   const [prefs, setPrefs] = useState<UserPreferences>(() => loadPreferences());
   const [reminders, setReminders] = useState<ReminderItem[]>(() => loadReminders());
   const [history, setHistory] = useState<ConversionHistoryItem[]>(() => loadHistory());
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | 'unsupported'>(() =>
     getNotificationPermission()
-  );
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = useState(() =>
-    window.matchMedia('(display-mode: standalone)').matches ||
-    ('standalone' in window.navigator && (window.navigator as Navigator & { standalone?: boolean }).standalone === true)
   );
   const [dismissedBanner, setDismissedBanner] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -95,24 +96,6 @@ export default function App() {
     saveHistory(history);
   }, [history]);
 
-  useEffect(() => {
-    const handleBeforeInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setInstallPrompt(event as BeforeInstallPromptEvent);
-    };
-    const handleAppInstalled = () => {
-      setIsInstalled(true);
-      setInstallPrompt(null);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    window.addEventListener('appinstalled', handleAppInstalled);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', handleAppInstalled);
-    };
-  }, []);
-
   const resolvedReminders = useMemo(
     () => resolveAllReminders(reminders, todayGreg),
     [reminders, todayGreg]
@@ -145,24 +128,6 @@ export default function App() {
     window.setTimeout(() => {
       setToast((prev) => (prev === msg ? null : prev));
     }, 2600);
-  };
-
-  const handleInstallApp = async () => {
-    if (installPrompt) {
-      await installPrompt.prompt();
-      const choice = await installPrompt.userChoice;
-      if (choice.outcome === 'accepted') {
-        setIsInstalled(true);
-      }
-      setInstallPrompt(null);
-      return;
-    }
-
-    showToast(
-      isAm
-        ? 'አፕል መግቢያ ምናሌ ወይም አሳሹን የላይኛውን መምረጫ በመጠቀም “ይህን መተግበሪያ ጫን” ይምረጡ'
-        : 'Use your browser menu and choose “Install app” or “Add to Home Screen”'
-    );
   };
 
   const handleRequestNotificationPermission = async () => {
@@ -301,7 +266,7 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F7F8] text-[#111827] dark:bg-[#0D1117] dark:text-[#F3F4F6] transition-colors">
       {/* Slim Top Attribution Bar */}
-      <div className="border-b border-neutral-200/80 dark:border-neutral-800 bg-[#14532D] text-white dark:bg-[#0B2E1A]">
+      <div className="border-b border-neutral-200/80 dark:border-neutral-800 bg-[#14532D] text-white dark:bg-[#0B2E1A] pt-[env(safe-area-inset-top)]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-8 flex items-center justify-center sm:justify-start gap-2 text-xs font-medium tracking-wide tabular-nums whitespace-nowrap">
           <span className={isAm ? 'font-ethiopic' : ''}>{t.studentLabel}</span>
           <span aria-hidden="true" className="opacity-60">·</span>
@@ -350,47 +315,29 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: 1 primary action */}
+          {/* Zone 3: 1 primary action (desktop; mobile uses thumb-zone FAB) */}
           <div className="flex items-center shrink-0">
             <button
               type="button"
               onClick={openBlankModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-[#14532D] hover:bg-[#166534] text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-[#14532D] hover:bg-[#166534] text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               {t.addReminder}
             </button>
+            <button
+              type="button"
+              onClick={() => setPrefs((p) => ({ ...p, language: isAm ? 'en' : 'am' }))}
+              className="sm:hidden px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#161B22] text-[#14532D] dark:text-emerald-400 whitespace-nowrap cursor-pointer"
+            >
+              {isAm ? 'EN' : 'አማርኛ'}
+            </button>
           </div>
         </div>
-
-        {/* Mobile navigation row */}
-        <nav
-          className="md:hidden border-t border-neutral-100 dark:border-neutral-800 px-3 flex items-center gap-1 overflow-x-auto h-10"
-          aria-label="Mobile navigation"
-        >
-          {navItems.map((item) => {
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTab(item.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[#14532D]/10 text-[#14532D] dark:bg-emerald-950/60 dark:text-emerald-400 font-semibold'
-                    : 'text-neutral-600 dark:text-neutral-400'
-                }`}
-              >
-                {item.label}
-                {item.id === 'reminders' && dueAlerts.length > 0 ? ` (${dueAlerts.length})` : ''}
-              </button>
-            );
-          })}
-        </nav>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 pb-28 md:py-7 space-y-6">
         {/* Workspace Utility Toolbar (Today readout + Language & Preferences) */}
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-neutral-200/80 dark:border-neutral-800 text-xs">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-neutral-600 dark:text-neutral-400 tabular-nums">
@@ -416,9 +363,9 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-            {/* Bilingual Language Switcher: English | አማርኛ */}
+            {/* Bilingual Language Switcher: English | አማርኛ (desktop; mobile uses header shortcut) */}
             <div
-              className="inline-flex items-center gap-0.5 p-0.5 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#161B22]"
+              className="hidden sm:inline-flex items-center gap-0.5 p-0.5 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#161B22]"
               role="group"
               aria-label="Language"
             >
@@ -461,16 +408,7 @@ export default function App() {
               {t.geezNumerals}
             </button>
 
-            {!isInstalled && (
-              <button
-                type="button"
-                onClick={handleInstallApp}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#161B22] text-neutral-700 dark:text-neutral-300 hover:text-[#14532D] dark:hover:text-emerald-400 transition-colors whitespace-nowrap cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" />
-                {isAm ? 'አፕ ጫን' : 'Install app'}
-              </button>
-            )}
+            <InstallAppButton lang={lang} />
 
             <button
               type="button"
@@ -482,6 +420,18 @@ export default function App() {
             </button>
           </div>
         </div>
+
+        {/* Offline Connectivity Indicator */}
+        {!isOnline && (
+          <div className="rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800/80 px-4 py-2.5 flex items-center gap-2.5 text-xs text-neutral-800 dark:text-neutral-200">
+            <WifiOff className="w-4 h-4 text-[#B45309] dark:text-amber-400 shrink-0" />
+            <span className={isAm ? 'font-ethiopic' : ''}>
+              {isAm
+                ? 'ከመስመር ውጭ ነዎት — ሁሉም ቀን መቀየሪያዎች እና የተቀመጡ ማስታወሻዎች ከመስመር ውጭ ይሰራሉ።'
+                : 'Offline mode — All calendar conversions, holidays, and saved reminders continue to work offline.'}
+            </span>
+          </div>
+        )}
 
         {/* Non-blocking Upcoming Holiday Alert Banner */}
         {!dismissedBanner && dueAlerts.length > 0 && tab !== 'reminders' && (
@@ -597,7 +547,7 @@ export default function App() {
       </main>
 
       {/* Clean Minimal Footer */}
-      <footer className="border-t border-neutral-200 dark:border-neutral-800 bg-white/60 dark:bg-[#161B22]/60 py-4 mt-8">
+      <footer className="hidden md:block border-t border-neutral-200 dark:border-neutral-800 bg-white/60 dark:bg-[#161B22]/60 py-4 mt-8">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-neutral-500 dark:text-neutral-400">
           <span>
             {t.footerLeft} · {t.studentLabel} ({t.studentIdLabel})
@@ -607,6 +557,69 @@ export default function App() {
           </span>
         </div>
       </footer>
+
+      {/* Android Mobile Floating Action Button (FAB) */}
+      <button
+        type="button"
+        onClick={openBlankModal}
+        aria-label={t.addReminder}
+        className="md:hidden fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 h-14 px-5 rounded-2xl bg-[#14532D] hover:bg-[#166534] text-white shadow-lg shadow-[#14532D]/25 inline-flex items-center gap-2 text-sm font-medium active:scale-[0.96] transition-transform cursor-pointer"
+      >
+        <Plus className="w-5 h-5" />
+        <span className={isAm ? 'font-ethiopic' : ''}>{t.addReminder}</span>
+      </button>
+
+      {/* Android Material 3 Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile bottom navigation"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#161B22]/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="grid grid-cols-4 h-16">
+          {navItems.map((item) => {
+            const active = tab === item.id;
+            const Icon =
+              item.id === 'converter'
+                ? ArrowLeftRight
+                : item.id === 'calendar'
+                ? CalendarDays
+                : item.id === 'holidays'
+                ? CalendarRange
+                : Bell;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className="relative flex flex-col items-center justify-center gap-1 min-h-[48px] active:scale-[0.96] transition-transform cursor-pointer"
+              >
+                <span
+                  className={`relative flex items-center justify-center w-14 h-7 rounded-full transition-colors ${
+                    active
+                      ? 'bg-[#14532D]/15 text-[#14532D] dark:bg-emerald-500/20 dark:text-emerald-300'
+                      : 'text-neutral-500 dark:text-neutral-400'
+                  }`}
+                >
+                  <Icon className="w-5 h-5" strokeWidth={active ? 2.25 : 1.75} />
+                  {item.id === 'reminders' && dueAlerts.length > 0 && (
+                    <span className="absolute -top-0.5 right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#B45309] text-white text-[10px] font-bold leading-4 text-center tabular-nums">
+                      {dueAlerts.length}
+                    </span>
+                  )}
+                </span>
+                <span
+                  className={`text-[11px] leading-none truncate max-w-full px-1 ${
+                    active
+                      ? 'font-semibold text-[#14532D] dark:text-emerald-300'
+                      : 'font-medium text-neutral-600 dark:text-neutral-400'
+                  } ${isAm ? 'font-ethiopic' : ''}`}
+                >
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
 
       {/* Reminder Composer Modal */}
       <ReminderModal
@@ -625,7 +638,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 rounded-lg border border-neutral-800 dark:border-neutral-700 bg-neutral-900 dark:bg-neutral-800 text-white px-4 py-2.5 text-xs font-medium shadow-lg"
+          className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-50 rounded-xl border border-neutral-800 dark:border-neutral-700 bg-neutral-900 dark:bg-neutral-800 text-white px-4 py-3 text-xs font-medium shadow-lg text-center sm:text-left"
         >
           {toast}
         </div>

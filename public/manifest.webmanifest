@@ -1,18 +1,60 @@
 {
-  "name": "Zemen Calendar",
+  "id": "./",
+  "name": "Zemen — Ethiopian Calendar Converter",
   "short_name": "Zemen",
-  "description": "Ethiopian and Gregorian date converter",
-  "start_url": "/Zemen-calander/",
-  "scope": "/Zemen-calander/",
+  "description": "Ethiopian and Gregorian calendar converter with 13-month view, Amharic and English support, Ge'ez numerals, and offline holiday reminders.",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#F6F7F8",
+  "orientation": "portrait-primary",
   "theme_color": "#14532D",
+  "background_color": "#F6F7F8",
+  "lang": "en",
+  "categories": ["utilities", "productivity"],
   "icons": [
     {
-      "src": "/Zemen-calander/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "./pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Date Converter",
+      "short_name": "Converter",
+      "url": "./?tab=converter",
+      "icons": [{ "src": "./pwa-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "13-Month Calendar",
+      "short_name": "Calendar",
+      "url": "./?tab=calendar",
+      "icons": [{ "src": "./pwa-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Ethiopian Holidays",
+      "short_name": "Holidays",
+      "url": "./?tab=holidays",
+      "icons": [{ "src": "./pwa-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Holiday Reminders",
+      "short_name": "Reminders",
+      "url": "./?tab=reminders",
+      "icons": [{ "src": "./pwa-192x192.png", "sizes": "192x192" }]
     }
   ]
 }

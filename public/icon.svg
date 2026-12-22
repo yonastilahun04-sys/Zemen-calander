@@ -1,8 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#14532D"/>
-  <rect x="96" y="128" width="320" height="288" rx="36" fill="#FFFFFF"/>
-  <rect x="96" y="128" width="320" height="88" rx="36" fill="#F59E0B"/>
-  <rect x="96" y="178" width="320" height="38" fill="#F59E0B"/>
-  <path d="M168 96v72M344 96v72" stroke="#FFFFFF" stroke-width="28" stroke-linecap="round"/>
-  <text x="256" y="360" text-anchor="middle" font-family="Arial,sans-serif" font-size="180" font-weight="700" fill="#14532D">Z</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="108" fill="#14532D"/>
+  <!-- Outer subtle frame -->
+  <rect x="96" y="120" width="320" height="292" rx="40" fill="#FFFFFF"/>
+  <!-- Top calendar binding bar -->
+  <rect x="96" y="120" width="320" height="84" rx="40" fill="#B45309"/>
+  <rect x="96" y="164" width="320" height="40" fill="#B45309"/>
+  <!-- Calendar rings -->
+  <rect x="164" y="88" width="28" height="68" rx="14" fill="#FDE68A"/>
+  <rect x="320" y="88" width="28" height="68" rx="14" fill="#FDE68A"/>
+  <!-- Crisp 13 motif (13 Months of Sunshine) -->
+  <text x="256" y="346" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="148" font-weight="800" fill="#14532D" letter-spacing="-6">13</text>
+  <!-- Subtle gold accent bar at bottom -->
+  <rect x="196" y="370" width="120" height="10" rx="5" fill="#B45309"/>
 </svg>
